@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🐋 Torpedo Timmy 2 — Wal-Rettungskommando</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0a1822;
+    color: #fff;
+    font-family: "Courier New", "Lucida Console", monospace;
+    overflow: hidden;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse at 50% 40%, #1f4d6e 0%, #0a1822 70%),
+      #0a1822;
+  }
+  #wrap {
+    position: relative;
+    width: min(100vw, calc(100vh * 1280 / 600));
+    aspect-ratio: 1280 / 600;
+    max-height: 100vh;
+    box-shadow:
+      0 0 0 4px #000,
+      0 0 0 8px #444,
+      0 0 40px rgba(0,0,0,0.8);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #0a3a5e;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4%;
+    background: rgba(0,0,0,0.78);
+    backdrop-filter: blur(2px);
+    color: #fff;
+    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+  }
+  .overlay.visible { display: flex; }
+
+  #loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.4em;
+    background: #0a1822;
+  }
+
+  /* Menu */
+  #menu h1 {
+    font-size: clamp(20px, 4vw, 48px);
+    color: #ffcc22;
+    text-shadow: 4px 4px 0 #aa3300, 6px 6px 0 #000;
+    letter-spacing: 2px;
+    margin-bottom: 0.3em;
+    line-height: 1.05;
+  }
+  #menu .sub {
+    font-size: clamp(12px, 1.5vw, 18px);
+    color: #fff;
+    margin-bottom: 1em;
+    letter-spacing: 1px;
+  }
+  #menu .lore {
+    font-size: clamp(10px, 1.2vw, 15px);
+    max-width: 720px;
+    line-height: 1.5;
+    color: #d8e9f6;
+    background: rgba(0,30,60,0.6);
+    border: 2px solid #4488bb;
+    padding: 1em 1.4em;
+    margin-bottom: 1.4em;
+  }
+  #menu .lore strong { color: #ffcc22; }
+
+  .pixelbtn {
+    font-family: inherit;
+    font-size: clamp(14px, 1.6vw, 22px);
+    font-weight: bold;
+    padding: 0.6em 1.4em;
+    background: #44aa55;
+    color: #fff;
+    border: none;
+    border-bottom: 5px solid #225522;
+    border-right: 4px solid #225522;
+    border-top: 3px solid #88dd99;
+    border-left: 3px solid #88dd99;
+    cursor: pointer;
+    text-shadow: 2px 2px 0 #000;
+    letter-spacing: 1px;
+    transition: transform 0.05s;
+    image-rendering: pixelated;
+  }
+  .pixelbtn:hover { background: #55cc66; }
+  .pixelbtn:active {
+    transform: translate(2px, 3px);
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+  }
+  .pixelbtn.danger {
+    background: #cc3344;
+    border-bottom-color: #661122;
+    border-right-color: #661122;
+    border-top-color: #ee7788;
+    border-left-color: #ee7788;
+  }
+  .pixelbtn.danger:hover { background: #dd4455; }
+
+  .controls {
+    margin-top: 1.2em;
+    font-size: clamp(10px, 1.2vw, 14px);
+    color: #aac;
+  }
+  .controls kbd {
+    display: inline-block;
+    background: #222;
+    border: 1px solid #555;
+    border-bottom: 2px solid #555;
+    padding: 1px 6px;
+    margin: 0 2px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.95em;
+  }
+
+  /* Game over */
+  #gameover {
+    overflow-y: auto;
+  }
+  #go-title {
+    font-size: clamp(18px, 3vw, 36px);
+    color: #ff4422;
+    text-shadow: 4px 4px 0 #000;
+    margin-bottom: 0.4em;
+    line-height: 1.1;
+  }
+  #go-head {
+    font-size: clamp(14px, 1.8vw, 22px);
+    color: #ffcc22;
+    margin-bottom: 1em;
+    letter-spacing: 1px;
+  }
+  #go-body {
+    font-size: clamp(11px, 1.3vw, 16px);
+    max-width: 780px;
+    line-height: 1.55;
+    color: #fff;
+    background: rgba(40,0,0,0.6);
+    border: 2px solid #aa4422;
+    padding: 1em 1.4em;
+    margin-bottom: 1em;
+    text-align: left;
+    text-shadow: 1px 1px 0 #000;
+  }
+  #go-stats {
+    font-size: clamp(11px, 1.2vw, 15px);
+    color: #aac;
+    margin-bottom: 1.2em;
+    letter-spacing: 1px;
+  }
+
+  /* Subtle scanline effect on canvas */
+  #wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0,0,0,0) 0px,
+        rgba(0,0,0,0) 2px,
+        rgba(0,0,0,0.08) 3px,
+        rgba(0,0,0,0) 4px
+      );
+    mix-blend-mode: multiply;
+  }
+
+  .blink { animation: blink 1s steps(2) infinite; }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="wrap">
+  <canvas id="game" tabindex="0" width="1280" height="600"></canvas>
+  <div id="loading">Lade Assets — Bundeswehr stiehlt Akten… 🫡</div>
+
+  <!-- MAIN MENU -->
+  <div id="menu" class="overlay">
+    <h1>🐋 TORPEDO TIMMY 2 🐋</h1>
+    <div class="sub">— DAS WAL-RETTUNGSKOMMANDO —</div>
+    <div class="lore">
+      <strong>BREAKING:</strong> Die Bundeswehr hat erfolgreich gegen
+      die <strong>BRD GmbH</strong> geputscht und sich zur freien
+      <strong>Republik Hammelburg</strong> erklärt!
+      <br><br>
+      Während die alten Eliten in Berlin um ihre Diäten weinen, hat
+      sich auf eigene Faust das <strong>Wal-Rettungskommando „Timmy"</strong>
+      formiert. Die Mission: Den letzten freien Wal aus der Ostsee
+      schleppen — und ihn vom <strong>Rand der flachen Erde</strong>
+      ins Universum stoßen!
+      <br><br>
+      Doch der Weg ist gefährlich. ZDF-Traumschiffe, japanische
+      „Forschungs"-Walfänger, IS-Schlauchboote, die SCHLACHTKREUZER
+      MS MERKEL und ein gewisser <em>Captain Ahab</em> wollen Timmy
+      stoppen. Und ja — auch die <em>Titanic</em> ist wieder unterwegs.
+      Frag nicht.
+    </div>
+    <button class="pixelbtn" onclick="startGame()">▶ MISSION STARTEN</button>
+    <div class="controls">
+      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> oder <kbd>WASD</kbd> = Steuern
+      &nbsp;·&nbsp;
+      <kbd>LEERTASTE</kbd> = Torpedo abfeuern
+    </div>
+    <div class="controls" style="margin-top: 0.4em; color: #668;">
+      Sammle ❤ um Leben aufzufüllen · 3 Leben · Felsen sind tödlich
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameover" class="overlay">
+    <div id="go-title">💀 GAME OVER 💀</div>
+    <div id="go-head"></div>
+    <div id="go-body"></div>
+    <div id="go-stats"></div>
+    <button class="pixelbtn danger" onclick="startGame()">⟳ NEUER VERSUCH</button>
+    <div class="controls" style="margin-top: 0.8em;">
+      Drück <kbd>F5</kbd> wenn dir alles zu viel wird
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+
+</body>
+</html>
